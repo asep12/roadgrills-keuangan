@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Keuangan Roadgrills</title>
+<meta name="theme-color" content="#1f1a17">
+<meta name="description" content="Laporan keuangan ROADGRILLS.INA">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Roadgrills">
+<style>
+  :root { --bg:#1f1a17; --fg:#f3ece6; --ember:#e8590c; --muted:#b8aaa0; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--fg);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  #app { position:fixed; inset:0; height:100dvh; width:100%;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  iframe { display:block; width:100%; height:100%; border:0; background:var(--bg); }
+  #splash { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center;
+    justify-content:center; gap:14px; background:var(--bg); z-index:2; transition:opacity .3s; }
+  #splash.hide { opacity:0; pointer-events:none; }
+  .spin { width:32px; height:32px; border-radius:50%; border:3px solid #3a322d; border-top-color:var(--ember);
+    animation:spin .9s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .brand { font-weight:700; letter-spacing:.08em; font-size:14px; }
+  .brand b { color:var(--ember); }
+  .note { max-width:300px; text-align:center; font-size:13px; line-height:1.45; color:var(--muted); }
+  button { font:inherit; cursor:pointer; border:0; border-radius:999px; padding:10px 18px;
+    background:var(--ember); color:#fff; font-weight:600; min-height:44px; }
+  button:focus-visible { outline:2px solid #fff; outline-offset:2px; }
+  #fallback { display:none; flex-direction:column; align-items:center; gap:10px; }
+  #fallback.show { display:flex; }
+  #openBtn { position:fixed; z-index:3; right:calc(12px + env(safe-area-inset-right));
+    bottom:calc(12px + env(safe-area-inset-bottom)); min-height:36px; padding:6px 12px; font-size:12px;
+    opacity:.75; background:#2c2521; color:var(--fg); border:1px solid #4a3f38; }
+  #openBtn:hover { opacity:1; }
+  #offline { position:absolute; inset:0; z-index:4; display:none; flex-direction:column; align-items:center;
+    justify-content:center; gap:16px; padding:24px; background:var(--bg); text-align:center; }
+  #offline.show { display:flex; }
+  @media (prefers-reduced-motion: reduce) { .spin { animation-duration:3s; } #splash { transition:none; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <iframe id="frame" title="Keuangan Roadgrills" allow="clipboard-write; fullscreen"></iframe>
+
+  <div id="splash" role="status" aria-live="polite">
+    <div class="spin" aria-hidden="true"></div>
+    <div class="brand">ROADGRILLS<b>.INA</b> &middot; Memuat&hellip;</div>
+    <div id="fallback">
+      <div class="note">Jika halaman kosong, login dulu ke akun Google di browser ini.</div>
+      <button type="button" id="openBtn2">Buka langsung</button>
+    </div>
+  </div>
+
+  <div id="offline" role="alert">
+    <div class="brand">ROADGRILLS<b>.INA</b></div>
+    <div class="note">Tidak ada internet. Aplikasi butuh koneksi untuk membaca data.</div>
+    <button type="button" id="retryBtn">Coba lagi</button>
+  </div>
+
+  <button type="button" id="openBtn" aria-label="Buka langsung di halaman penuh">Buka langsung</button>
+</div>
+
+<script>
+(function () {
+  var URL_APP = 'https://script.google.com/macros/s/AKfycbw6ko7T96TbfQg1ndq8CYFPUo-Sbqz97Oxni5jPfW6WPVO7ReCn3p59ipA-8FMFGt0diA/exec';
+  var frame = document.getElementById('frame');
+  var splash = document.getElementById('splash');
+  var fallback = document.getElementById('fallback');
+  var offline = document.getElementById('offline');
+  var timer = null;
+  var loaded = false;
+
+  function openDirect() { location.href = URL_APP; }
+  document.getElementById('openBtn').addEventListener('click', openDirect);
+  document.getElementById('openBtn2').addEventListener('click', openDirect);
+
+  function showOffline(on) { offline.classList.toggle('show', on); }
+
+  function load() {
+    loaded = false;
+    splash.classList.remove('hide');
+    fallback.classList.remove('show');
+    clearTimeout(timer);
+    timer = setTimeout(function () {
+      if (!loaded) fallback.classList.add('show');
+    }, 12000);
+    frame.src = URL_APP;
+  }
+
+  frame.addEventListener('load', function () {
+    if (!frame.src || frame.src === 'about:blank') return;
+    loaded = true;
+    clearTimeout(timer);
+    splash.classList.add('hide');
+  });
+
+  function check() {
+    if (!navigator.onLine) { showOffline(true); return false; }
+    showOffline(false);
+    return true;
+  }
+
+  document.getElementById('retryBtn').addEventListener('click', function () {
+    if (check()) load();
+  });
+  window.addEventListener('offline', check);
+  window.addEventListener('online', function () {
+    if (check() && !loaded) load();
+  });
+
+  if (check()) load();
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () {});
+    });
+  }
+})();
+</script>
+</body>
+</html>
