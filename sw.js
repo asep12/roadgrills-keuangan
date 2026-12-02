@@ -1,4 +1,4 @@
-const CACHE = 'roadgrills-shell-v1';
+const CACHE = 'roadgrills-shell-v2';
 const SHELL = [
   './',
   './index.html',

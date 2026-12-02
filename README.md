@@ -14,7 +14,7 @@ Chrome -> buka alamat di atas -> menu (tiga titik) -> **Install app** / Tambahka
 Safari -> buka alamat di atas -> **Share** -> **Add to Home Screen**.
 
 ## Catatan iOS
-Safari memblokir cookie pihak ketiga, jadi iframe Google bisa tampil kosong. Jika itu terjadi, tekan **Buka langsung** (tombol kecil di pojok kanan bawah) untuk membuka aplikasi langsung dari script.google.com. Pastikan sudah login ke akun Google pemilik.
+Aplikasi dibuka langsung dari script.google.com (tidak di dalam bingkai), jadi browser di HP harus sudah login ke akun Google pemilik. Jika diminta login, login sekali, lalu buka lagi dari ikon.
 
 ## Memperbarui
 Ubah `CACHE` di `sw.js` (mis. `roadgrills-shell-v2`) setiap kali file shell berubah.
