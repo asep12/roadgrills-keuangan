@@ -14,7 +14,7 @@ Chrome -> buka alamat di atas -> menu (tiga titik) -> **Install app** / Tambahka
 Safari -> buka alamat di atas -> **Share** -> **Add to Home Screen**.
 
 ## Catatan iOS
-Aplikasi dibuka langsung dari script.google.com (tidak di dalam bingkai), jadi browser di HP harus sudah login ke akun Google pemilik. Jika diminta login, login sekali, lalu buka lagi dari ikon.
+Akses web app sekarang "Anyone", jadi aplikasi tampil langsung di dalam PWA tanpa login Google. Jika lama tidak tampil, ketuk "Buka langsung".
 
 ## Memperbarui
 Ubah `CACHE` di `sw.js` (mis. `roadgrills-shell-v2`) setiap kali file shell berubah.

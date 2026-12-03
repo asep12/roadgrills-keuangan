@@ -1,4 +1,4 @@
-const CACHE = 'roadgrills-shell-v3';
+const CACHE = 'roadgrills-shell-v4';
 const SHELL = [
   './',
   './index.html',
@@ -6,7 +6,8 @@ const SHELL = [
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-512-maskable.png',
-  './icons/apple-touch-icon.png'
+  './icons/apple-touch-icon.png',
+  './icons/logo.png'
 ];
 
 self.addEventListener('install', (e) => {

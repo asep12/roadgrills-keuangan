@@ -14,104 +14,68 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Roadgrills">
 <style>
-  :root { --bg:#1f1a17; --fg:#f3ece6; --ember:#e8590c; --muted:#b8aaa0; --line:#3a322d; }
+  :root { --bg:#1f1a17; --fg:#f3ece6; --ember:#e8590c; --muted:#b8aaa0; --line:#3a322d; --kertas:#fffaf5; }
   * { box-sizing:border-box; }
   html, body { margin:0; height:100%; background:var(--bg); color:var(--fg);
-    font-family:system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  main { min-height:100dvh; display:flex; flex-direction:column; align-items:center; justify-content:center;
-    gap:16px; text-align:center;
+    font-family:system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow:hidden; }
+  #wadah { position:fixed; inset:0;
+    padding:env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
+  iframe { display:block; width:100%; height:100%; border:0; background:var(--kertas); }
+  #layar { position:fixed; inset:0; z-index:2; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:18px; text-align:center; background:var(--bg); transition:opacity .35s;
     padding:max(24px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); }
-  img { width:88px; height:88px; border-radius:20px; }
-  h1 { margin:0; font-size:20px; letter-spacing:.04em; }
-  h1 span { color:var(--ember); }
-  p { margin:0; color:var(--muted); font-size:14px; line-height:1.5; max-width:36ch; }
-  .tombol { display:flex; flex-direction:column; gap:10px; width:100%; max-width:300px; }
+  #layar.hilang { opacity:0; pointer-events:none; }
+  .logo { background:var(--kertas); border-radius:20px; padding:14px 18px; }
+  .logo img { display:block; width:220px; max-width:60vw; height:auto; }
+  p { margin:0; color:var(--muted); font-size:14px; line-height:1.5; max-width:34ch; }
   button { font:inherit; font-weight:600; font-size:16px; color:#fff; background:var(--ember); border:0;
-    border-radius:12px; padding:14px 20px; cursor:pointer; }
-  button.kedua { background:transparent; color:var(--fg); border:1px solid var(--line); font-weight:500; font-size:15px; }
+    border-radius:12px; padding:13px 24px; cursor:pointer; min-width:200px; }
   button:focus-visible { outline:3px solid var(--fg); outline-offset:3px; }
   .spin { width:28px; height:28px; border-radius:50%; border:3px solid var(--line); border-top-color:var(--ember);
     animation:spin .9s linear infinite; }
   @keyframes spin { to { transform:rotate(360deg); } }
-  @media (prefers-reduced-motion: reduce) { .spin { animation:none; } }
-  details { max-width:36ch; color:var(--muted); font-size:13px; text-align:left; }
-  summary { cursor:pointer; color:var(--fg); }
+  @media (prefers-reduced-motion: reduce) { .spin { animation:none; } #layar { transition:none; } }
 </style>
 </head>
 <body>
-<main>
-  <img src="icons/icon-192.png" alt="">
-  <h1>ROADGRILLS<span>.INA</span></h1>
-  <div class="spin" id="spin" hidden></div>
-  <p id="pesan">Aplikasi keuangan</p>
-  <div class="tombol" id="tombol"></div>
-  <details id="bantuan" hidden>
-    <summary>Muncul "Maaf, saat ini tidak dapat membuka file"?</summary>
-    <p style="margin-top:8px">Artinya Chrome memakai akun Google yang bukan pemilik aplikasi. Pilih tombol akun ke-2 atau ke-3 di atas (urutan akun di Chrome HP ini). Pilihan yang berhasil akan diingat.</p>
-  </details>
-</main>
+<div id="wadah"></div>
+<div id="layar">
+  <div class="logo"><img src="icons/logo.png" alt="Roadgrills.ina"></div>
+  <div class="spin" id="spin"></div>
+  <p id="pesan">Memuat aplikasi keuangan…</p>
+  <button type="button" id="aksi" hidden>Coba lagi</button>
+</div>
 <script>
-var ID = 'AKfycbw6ko7T96TbfQg1ndq8CYFPUo-Sbqz97Oxni5jPfW6WPVO7ReCn3p59ipA-8FMFGt0diA';
-function urlApp(akun) {
-  // akun '' = link biasa; '1','2' = akun Google ke-2/ke-3 di browser ini (/u/N/)
-  return akun ? 'https://script.google.com/macros/u/' + akun + '/s/' + ID + '/exec'
-              : 'https://script.google.com/macros/s/' + ID + '/exec';
-}
-function simpan(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
-function ambil(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
-function sesi(k, v) { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v); } catch (e) { return null; } }
+var APP = 'https://script.google.com/macros/s/AKfycbw6ko7T96TbfQg1ndq8CYFPUo-Sbqz97Oxni5jPfW6WPVO7ReCn3p59ipA-8FMFGt0diA/exec';
+var wadah = document.getElementById('wadah'), layar = document.getElementById('layar'),
+    spin = document.getElementById('spin'), pesan = document.getElementById('pesan'), aksi = document.getElementById('aksi');
+var timer = null, mode = 'muat';
 
-var spin = document.getElementById('spin'), pesan = document.getElementById('pesan'),
-    tombol = document.getElementById('tombol'), bantuan = document.getElementById('bantuan');
-var terpasang = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
-var promptInstall = null;
-
-function btn(label, fn, kedua) {
-  var b = document.createElement('button');
-  b.type = 'button'; b.textContent = label; if (kedua) b.className = 'kedua';
-  b.addEventListener('click', fn); tombol.appendChild(b); return b;
+function tampil(teks, label, m) {
+  layar.classList.remove('hilang'); spin.hidden = true;
+  pesan.textContent = teks; aksi.textContent = label; aksi.hidden = false; mode = m;
 }
-function buka(akun) {
-  if (!navigator.onLine) { layarAkun('Tidak ada internet. Aplikasi butuh koneksi untuk membaca data.'); return; }
-  simpan('akun', akun || '');
-  sesi('sudahBuka', '1');
-  tombol.innerHTML = ''; bantuan.hidden = true; spin.hidden = false;
-  pesan.textContent = 'Membuka aplikasi keuangan…';
-  location.href = urlApp(akun);
+function muat() {
+  if (!navigator.onLine) { tampil('Tidak ada internet. Aplikasi butuh koneksi untuk membaca data.', 'Coba lagi', 'muat'); return; }
+  layar.classList.remove('hilang'); spin.hidden = false; aksi.hidden = true;
+  pesan.textContent = 'Memuat aplikasi keuangan…';
+  wadah.innerHTML = '';
+  var f = document.createElement('iframe');
+  f.title = 'Keuangan Roadgrills';
+  f.allow = 'clipboard-write';
+  f.addEventListener('load', function () { clearTimeout(timer); layar.classList.add('hilang'); });
+  f.src = APP;
+  wadah.appendChild(f);
+  clearTimeout(timer);
+  timer = setTimeout(function () {
+    tampil('Aplikasi lama dimuat. Coba buka langsung di browser.', 'Buka langsung', 'langsung');
+  }, 15000);
 }
-function layarAkun(teks) {
-  spin.hidden = true; tombol.innerHTML = '';
-  pesan.textContent = teks;
-  var akun = ambil('akun') || '';
-  btn('Buka aplikasi', function () { buka(akun); });
-  btn('Coba dengan akun Google ke-2', function () { buka('1'); }, true);
-  btn('Coba dengan akun Google ke-3', function () { buka('2'); }, true);
-  if (akun) btn('Pakai akun utama lagi', function () { buka(''); }, true);
-  bantuan.hidden = false;
-}
-function layarBrowser() {
-  // Di tab browser biasa: jangan langsung pindah halaman, supaya Chrome bisa menawarkan "Install app".
-  spin.hidden = true; tombol.innerHTML = '';
-  pesan.textContent = 'Pasang aplikasi ini di layar utama HP, lalu buka dari ikonnya.';
-  var bi = btn('Pasang aplikasi', function () {
-    if (promptInstall) { promptInstall.prompt(); promptInstall = null; }
-    else { pesan.textContent = 'Di Chrome: menu ⋮ → "Instal aplikasi" / "Tambahkan ke layar utama". Di iPhone (Safari): Bagikan → "Tambahkan ke Layar Utama".'; }
-  });
-  btn('Buka di browser saja', function () { buka(ambil('akun') || ''); }, true);
-  bantuan.hidden = false;
-  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); promptInstall = e; bi.textContent = 'Pasang aplikasi'; });
-}
-
-window.addEventListener('appinstalled', function () { pesan.textContent = 'Terpasang. Buka dari ikon Roadgrills di layar utama.'; });
-window.addEventListener('pageshow', function (e) {
-  if (!terpasang) { layarBrowser(); return; }
-  if (e.persisted || sesi('sudahBuka') === '1') {
-    layarAkun('Ketuk "Buka aplikasi". Jika muncul pesan tidak dapat membuka file, coba akun lain.');
-  } else {
-    spin.hidden = false; pesan.textContent = 'Membuka aplikasi keuangan…';
-    setTimeout(function () { buka(ambil('akun') || ''); }, 400);
-  }
+aksi.addEventListener('click', function () {
+  if (mode === 'langsung') location.href = APP; else muat();
 });
+window.addEventListener('online', function () { if (mode === 'muat' && !aksi.hidden) muat(); });
+muat();
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
